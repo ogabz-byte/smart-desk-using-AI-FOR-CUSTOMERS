@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+
+// --- Enums ---
+enum UserRole {
+  SUPER_ADMIN
+  ORG_ADMIN
+  AGENT
+}
+
+enum SenderType {
+  USER
+  AGENT
+  AI
+}
+
+enum ChatStatus {
+  OPEN
+  CLOSED
+}
+
+enum PlanType {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  CANCELLED
+}
+
+// --- Models ---
+model Organization {
+  id        String  @id @default(uuid())
+  name      String
+  users     User[]
+  chats     Chat[]
+  subscriptions Subscription[]
+aiUsages AIUsage[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id             String    @id @default(uuid())
+  name           String
+  email          String    @unique
+  password       String
+  role           UserRole
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Chat {
+  id             String      @id @default(uuid())
+  customerName   String
+  status         ChatStatus  @default(OPEN)
+  messages       Message[]
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Message {
+  id        String     @id @default(uuid())
+  content   String
+  sender    SenderType
+  chat      Chat       @relation(fields: [chatId], references: [id])
+  chatId    String
+  createdAt DateTime   @default(now())
+}
+
+model Subscription {
+  id             String           @id @default(uuid())
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  organizationId String
+  plan           PlanType
+  status         SubscriptionStatus @default(ACTIVE)
+  startDate      DateTime          @default(now())
+  endDate        DateTime?
+}
+
+model AIUsage {
+  id             String @id @default(uuid())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  tokensUsed     Int    @default(0)
+  createdAt      DateTime @default(now())
+}
